@@ -1,0 +1,8 @@
+bin/
+obj/
+publish/
+*.user
+.vs/
+# ferramenta antiga de extração (substituída por GameData.cs) e dados tirados do jogo
+ferramentas/MapaIds/
+ferramentas/mapa_ids_*.txt

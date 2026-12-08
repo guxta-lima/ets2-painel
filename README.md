@@ -1,0 +1,68 @@
+# Painel Cheat · Euro Truck Simulator 2
+
+Editor de save para o Euro Truck Simulator 2, com interface em português. Ajusta dinheiro, XP, habilidades,
+mapa, concessionárias, agências de recrutamento e garagens, e pode transformar o perfil num **perfil veterano**:
+frota grande, motoristas experientes e histórico de fretes.
+
+![Mapa e cidades](docs/mapa.png)
+
+## O que faz
+
+| Seção | O que muda no save |
+|---|---|
+| Dinheiro e XP | saldo do banco e experiência |
+| Habilidades | longa distância, carga pesada, frágil, urgente, direção econômica e as classes ADR |
+| Mapa e cidades | cidades visitadas, mapa revelado, concessionárias e agências liberadas |
+| Garagens | compra garagens em qualquer cidade, no tamanho escolhido |
+| Perfil veterano | todas as garagens grandes, um caminhão em cada vaga, motoristas contratados e 14 dias de histórico |
+| Backups | volta o save para qualquer ponto anterior |
+| Pasta do jogo | de onde o painel lê cidades, agências, concessionárias e o mapa |
+
+![Perfil veterano](docs/veterano.png)
+
+## Como funciona
+
+- **Só o save é alterado.** O painel grava apenas o `game.sii` do perfil, em
+  `Documentos\Euro Truck Simulator 2\profiles`. Os arquivos do jogo são só lidos.
+- **Dados vindos do próprio jogo.** O painel lê `def.scs`, `base.scs` e os `.scs` das DLCs de mapa para saber
+  quais cidades têm agência de recrutamento e concessionária e quais trechos o mapa tem. Assim ele se adapta à
+  versão e às DLCs instaladas. Liberar uma agência numa cidade que não tem uma faz o jogo travar ao abrir a lista
+  de motoristas; o painel evita isso e corrige saves que já estão nesse estado.
+- **Backup antes de gravar.** Cada aplicação copia o save para `backups_painel`, dentro da pasta do perfil, e
+  confere a integridade do resultado antes de gravar.
+- Aceita saves criptografados (`ScsC`) e em texto (`SiiNunit`); grava em texto, que o jogo também carrega.
+
+## Uso
+
+1. Feche o jogo (ele grava por cima do save ao sair).
+2. Abra o painel, escolha o perfil e o save.
+3. Ajuste o que quiser nas seções; um ponto laranja marca onde há mudança.
+4. Clique em **APLICAR NO SAVE** e carregue o save no jogo.
+
+Na primeira vez, se o painel não achar o jogo sozinho (Steam ou jogo aberto), escolha a pasta em **Pasta do jogo**:
+a que contém `base.scs` e `def.scs`.
+
+## Compilar
+
+Requer o [.NET 10 SDK](https://dotnet.microsoft.com/) no Windows.
+
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+```
+
+Autotestes por linha de comando (nunca alteram o save original):
+
+```powershell
+& ".\publish\Painel Cheat ETS2.exe" --dados "<pasta do jogo>" dados.txt
+& ".\publish\Painel Cheat ETS2.exe" --teste "<game.sii>" saida.sii "<pasta do jogo>"
+& ".\publish\Painel Cheat ETS2.exe" --veterano "<game.sii>" saida.sii 365 "<pasta do jogo>"
+```
+
+## Aviso
+
+Projeto de fã, sem ligação com a SCS Software. *Euro Truck Simulator 2* é marca da SCS Software. Nenhum arquivo do
+jogo é distribuído aqui. Use por sua conta: faça backup dos seus perfis. Testado com a versão 1.30.
+
+## Licença
+
+[MIT](LICENSE)

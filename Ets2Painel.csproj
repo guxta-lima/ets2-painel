@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Painel Cheat ETS2</AssemblyName>
+    <RootNamespace>Ets2Painel</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- controles feitos em código, sem designer: não precisam de serialização -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <!-- desenho em pixels fixos: o Windows amplia com texto nítido em telas com zoom (125%, 150%...) -->
+    <ApplicationHighDpiMode>DpiUnawareGdiScaled</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="ferramentas/**" />
+  </ItemGroup>
+</Project>
