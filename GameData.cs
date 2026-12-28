@@ -16,7 +16,7 @@ public sealed class GameData
     public List<string> MapIds { get; } = new();
     public List<string> MapPacks { get; } = new(); // base + DLCs de mapa encontradas
 
-    GameData(string folder) => Folder = folder;
+    internal GameData(string folder) => Folder = folder;
 
     public static bool LooksLikeGame(string? dir) =>
         dir != null && File.Exists(Path.Combine(dir, "base.scs")) && File.Exists(Path.Combine(dir, "def.scs"));

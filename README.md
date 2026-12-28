@@ -28,9 +28,30 @@ frota grande, motoristas experientes e histórico de fretes.
   quais cidades têm agência de recrutamento e concessionária e quais trechos o mapa tem. Assim ele se adapta à
   versão e às DLCs instaladas. Liberar uma agência numa cidade que não tem uma faz o jogo travar ao abrir a lista
   de motoristas; o painel evita isso e corrige saves que já estão nesse estado.
-- **Backup antes de gravar.** Cada aplicação copia o save para `backups_painel`, dentro da pasta do perfil, e
-  confere a integridade do resultado antes de gravar.
-- Aceita saves criptografados (`ScsC`) e em texto (`SiiNunit`); grava em texto, que o jogo também carrega.
+- **Backup antes de gravar.** Cada aplicação confere a integridade do resultado e copia o save para
+  `backups_painel`, dentro da pasta do perfil. Um backup nunca é escrito por cima de outro.
+- **Gravação sem meio-termo.** O arquivo novo é escrito ao lado e só então trocado. Se algo falhar, o save de antes
+  continua inteiro.
+- **Não apaga progresso.** Se o jogo salvou depois que o save foi aberto no painel, nada é gravado e a versão nova é
+  carregada.
+- Aceita saves em texto (`SiiNunit`), criptografados (`ScsC`) ou não; grava em texto puro, que o jogo também carrega.
+  O formato binário (`BSII`) não é aceito: veja abaixo.
+
+## Baixar
+
+Pegue o `Painel Cheat ETS2.exe` na [última versão](https://github.com/guxta-lima/ets2-painel/releases/latest). Precisa do
+[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) no Windows de 64 bits. O programa não é
+assinado, então o Windows pode mostrar um aviso ao abrir; se preferir, compile a partir do código.
+
+## Antes do primeiro uso
+
+O jogo vem configurado para salvar em formato binário, que o painel não lê. Com o jogo fechado, abra
+`Documentos\Euro Truck Simulator 2\config.cfg` no Bloco de Notas, troque a linha do `g_save_format` por esta e salve
+de novo dentro do jogo:
+
+```
+uset g_save_format "2"
+```
 
 ## Uso
 
@@ -47,10 +68,19 @@ a que contém `base.scs` e `def.scs`.
 Requer o [.NET 10 SDK](https://dotnet.microsoft.com/) no Windows.
 
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+dotnet publish Ets2Painel.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
 ```
 
-Autotestes por linha de comando (nunca alteram o save original):
+## Testes
+
+```powershell
+dotnet run --project testes
+```
+
+Usam um save inventado e cobrem leitura, gravação, backup, falha no meio da gravação e cada tipo de alteração. Rodam
+sozinhos no GitHub a cada mudança.
+
+Para conferir com um save de verdade (o original nunca é alterado):
 
 ```powershell
 & ".\publish\Painel Cheat ETS2.exe" --dados "<pasta do jogo>" dados.txt

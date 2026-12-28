@@ -20,12 +20,23 @@ public static class SaveFile
     public const int AdrMax = 63;   // ADR é bitmask das 6 classes
     public const int SkillMax = 6;
 
+    const string BinaryHelp = "formato binário. No config.cfg do jogo, use: uset g_save_format \"2\" e salve de novo (veja o README).";
+
+    static readonly UTF8Encoding Utf8 = new(false, throwOnInvalidBytes: true);
+
+    // Recusa bytes que não voltariam iguais na gravação, em vez de trocá-los por "?" sem avisar.
+    static string Decode(byte[] b)
+    {
+        try { return Utf8.GetString(b); }
+        catch (DecoderFallbackException) { throw new InvalidDataException("O save tem caracteres que o painel não consegue regravar."); }
+    }
+
     public static string Read(string path)
     {
         byte[] b = File.ReadAllBytes(path);
         string magic = Encoding.ASCII.GetString(b, 0, Math.Min(8, b.Length));
-        if (magic.StartsWith("SiiNunit")) return Encoding.UTF8.GetString(b);
-        if (magic.StartsWith("BSII")) throw new InvalidDataException("Save em formato binário (BSII), não suportado.");
+        if (magic.StartsWith("SiiNunit")) return Decode(b);
+        if (magic.StartsWith("BSII")) throw new InvalidDataException(BinaryHelp);
         if (!magic.StartsWith("ScsC")) throw new InvalidDataException("Formato de save desconhecido.");
 
         // ScsC: magic(4) hmac(32) iv(16) tamanho(4) + AES-256-CBC(zlib(texto))
@@ -37,13 +48,52 @@ public static class SaveFile
         using var o = new MemoryStream();
         z.CopyTo(o);
         if (o.Length != size) throw new InvalidDataException("Tamanho decifrado não confere; save corrompido?");
-        string text = Encoding.UTF8.GetString(o.ToArray());
-        if (text.StartsWith("BSII")) throw new InvalidDataException("Save em formato binário (BSII), não suportado.");
-        return text;
+        var data = o.ToArray();
+        if (data.AsSpan().StartsWith("BSII"u8)) throw new InvalidDataException(BinaryHelp);
+        return Decode(data);
     }
 
-    public static void Write(string path, string text) =>
-        File.WriteAllText(path, text, new UTF8Encoding(false));
+    // Grava num arquivo ao lado e só então troca: se faltar luz ou espaço no meio, o save de antes continua inteiro.
+    public static void Write(string path, string text)
+    {
+        var tmp = path + ".painel-tmp";
+        try
+        {
+            using (var f = File.Create(tmp)) { f.Write(Utf8.GetBytes(text)); f.Flush(flushToDisk: true); }
+            File.Move(tmp, path, overwrite: true);
+        }
+        catch { File.Delete(tmp); throw; }
+    }
+
+    public sealed class SaveChangedException() : Exception("o save mudou depois de aberto no painel");
+
+    // Grava o save alterado e devolve a pasta do backup. "loaded" é o texto de onde as mudanças partiram:
+    // se o jogo salvou nesse meio-tempo, para antes de apagar o progresso novo.
+    public static string Commit(string saveDir, string loaded, string text, long? newTime)
+    {
+        string game = Path.Combine(saveDir, "game.sii"), info = Path.Combine(saveDir, "info.sii");
+        if (Read(game) != loaded) throw new SaveChangedException();
+        var newInfo = newTime is long nt && File.Exists(info) ? SetInfoTime(Read(info), nt) : null; // data na tela de carregar
+        var backup = Backup(saveDir, "");
+        Write(game, text);
+        try { if (newInfo != null) Write(info, newInfo); }
+        catch { File.Copy(Path.Combine(backup, "game.sii"), game, true); throw; }
+        return backup;
+    }
+
+    // Fica fora de save\ para não aparecer como save no jogo nem no painel.
+    public static string Backup(string saveDir, string tag)
+    {
+        saveDir = saveDir.TrimEnd('\\');
+        var profile = Path.GetDirectoryName(Path.GetDirectoryName(saveDir))!;
+        string backup;
+        // o nome vai até o segundo: espera o próximo em vez de escrever por cima do backup anterior
+        while (Directory.Exists(backup = Path.Combine(profile, "backups_painel",
+            Path.GetFileName(saveDir) + tag + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss")))) Thread.Sleep(100);
+        Directory.CreateDirectory(backup);
+        foreach (var f in Directory.GetFiles(saveDir)) File.Copy(f, Path.Combine(backup, Path.GetFileName(f)));
+        return backup;
+    }
 
     // Trecho [início, fim) de uma unidade "tipo : id {" ... "}".
     static (int start, int end) Unit(string text, string headerPattern)
@@ -543,6 +593,7 @@ public static class SaveFile
         var all = AnyUnit.Matches(t).Select(m => (type: m.Groups["type"].Value, id: m.Groups["id"].Value, text: m.Value)).ToList();
         foreach (var d in all.GroupBy(u => u.id).Where(g => g.Count() > 1)) p.Add("id repetido: " + d.Key);
         var ids = all.Select(u => u.id).ToHashSet();
+        var me = all.FirstOrDefault(u => u.type == "driver_player").id; // perfil novo: o jogador ocupa a vaga antes de ter caminhão
         foreach (var g in all.Where(u => u.type == "garage"))
         {
             var st = GetVal(g.text, "status");
@@ -553,7 +604,7 @@ public static class SaveFile
             if (veh.Count != slots || drv.Count != slots) p.Add($"{g.id} vagas não batem com o tamanho");
             if (veh.Any(v => v != "null" && !ids.Contains(v))) p.Add($"{g.id} caminhão inexistente na vaga");
             if (drv.Any(d => d != "null" && !ids.Contains(d))) p.Add($"{g.id} motorista inexistente na vaga");
-            if (veh.Count == drv.Count && Enumerable.Range(0, veh.Count).Any(i => drv[i] != "null" && veh[i] == "null")) p.Add($"{g.id} motorista sem caminhão");
+            if (veh.Count == drv.Count && Enumerable.Range(0, veh.Count).Any(i => drv[i] != "null" && drv[i] != me && veh[i] == "null")) p.Add($"{g.id} motorista sem caminhão");
             if (veteran && veh.Contains("null")) p.Add($"{g.id} vaga sem caminhão");
         }
         var allVeh = all.Where(u => u.type == "garage").SelectMany(u => GetArr(u.text, "vehicles")).Where(v => v != "null").ToList();

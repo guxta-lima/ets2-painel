@@ -651,30 +651,20 @@ sealed class MainForm : Form
             var problems = SaveFile.CheckMaster(t, veteran.Checked);
             if (problems.Count > 0) throw new InvalidDataException("conferência falhou (" + problems[0] + ")");
 
-            // fora de save\ para não aparecer como save no jogo nem no painel
-            var backup = BackupNow(s.Path, "");
-            SaveFile.Write(Path.Combine(s.Path, "game.sii"), t);
-            var info = Path.Combine(s.Path, "info.sii");
-            if (newTime is long nt && File.Exists(info)) SaveFile.Write(info, SaveFile.SetInfoTime(SaveFile.Read(info), nt)); // data na tela de carregar
+            var backup = SaveFile.Commit(s.Path, text, t, newTime);
             LoadSave();
             LoadBackups();
             Status($"✔ Pronto! {(done.Count > 0 ? string.Join("; ", done) + ". " : "")}Abra o jogo e carregue este save. Backup: {Path.GetFileName(backup)}.", false, Theme.Good);
+        }
+        catch (SaveFile.SaveChangedException)
+        {
+            LoadSave();
+            Status("Nada foi gravado: o jogo salvou depois que você abriu este save aqui. Carreguei a versão nova; refaça os ajustes e aplique.", true);
         }
         catch (Exception e) { Status("Erro, nada foi gravado: " + e.Message, true); }
     }
 
     // ---------- backups ----------
-
-    static string ProfileDirOf(string saveDir) => Path.GetDirectoryName(Path.GetDirectoryName(saveDir.TrimEnd('\\')))!;
-
-    static string BackupNow(string saveDir, string tag)
-    {
-        var backup = Path.Combine(ProfileDirOf(saveDir), "backups_painel",
-            Path.GetFileName(saveDir.TrimEnd('\\')) + tag + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
-        Directory.CreateDirectory(backup);
-        foreach (var f in Directory.GetFiles(saveDir)) File.Copy(f, Path.Combine(backup, Path.GetFileName(f)), true);
-        return backup;
-    }
 
     void LoadBackups()
     {
@@ -710,7 +700,7 @@ sealed class MainForm : Form
         try
         {
             Directory.CreateDirectory(target);
-            if (File.Exists(Path.Combine(target, "game.sii"))) BackupNow(target, "-antes-de-restaurar");
+            if (File.Exists(Path.Combine(target, "game.sii"))) SaveFile.Backup(target, "-antes-de-restaurar");
             foreach (var f in Directory.GetFiles(b.Path)) File.Copy(f, Path.Combine(target, Path.GetFileName(f)), true);
             LoadSaves(); LoadBackups();
             Status($"✔ Save \"{saveName}\" restaurado ({when}).", false, Theme.Good);
