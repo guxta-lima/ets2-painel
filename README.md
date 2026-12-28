@@ -39,7 +39,7 @@ frota grande, motoristas experientes e histórico de fretes.
 
 ## Baixar
 
-Pegue o `Painel Cheat ETS2.exe` na [última versão](https://github.com/guxta-lima/ets2-painel/releases/latest). Precisa do
+Pegue o `PainelCheatETS2.exe` na [última versão](https://github.com/guxta-lima/ets2-painel/releases/latest). Precisa do
 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) no Windows de 64 bits. O programa não é
 assinado, então o Windows pode mostrar um aviso ao abrir; se preferir, compile a partir do código.
 
